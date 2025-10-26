@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Voter Dashboard - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-user"></i> Voter Dashboard</h2>
+    <a href="{{ url_for('voter.join_event') }}" class="btn btn-success">
+        <i class="fas fa-plus"></i> Join New Event
+    </a>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.registered_events }}</h3>
+                <p>Registered Events</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.pending_approval }}</h3>
+                <p>Pending Approval</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.votes_cast }}</h3>
+                <p>Votes Cast</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.available_events }}</h3>
+                <p>Available Events</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Approved Events -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-check-circle"></i> Approved Events</h5>
+            </div>
+            <div class="card-body">
+                {% if registered_events %}
+                    {% for event in registered_events %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ event.title }}</h6>
+                            <p class="card-text small text-muted">{{ event.description[:100] }}...</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-secondary">{{ event.event_code }}</span>
+                                <div>
+                                    {% if event.phase == 'voting' %}
+                                    <a href="{{ url_for('voter.vote', event_code=event.event_code) }}" 
+                                       class="btn btn-sm btn-success">Vote Now</a>
+                                    {% elif event.phase == 'results' %}
+                                    <a href="{{ url_for('voter.view_results', event_code=event.event_code) }}" 
+                                       class="btn btn-sm btn-info">View Results</a>
+                                    {% else %}
+                                    <span class="badge bg-warning">Registration</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-calendar-times fa-2x mb-3"></i>
+                    <p>No approved events yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending & Available Events -->
+    <div class="col-md-6">
+        <!-- Pending Approval -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0"><i class="fas fa-clock"></i> Pending Approval</h5>
+            </div>
+            <div class="card-body">
+                {% if pending_events %}
+                    {% for event in pending_events %}
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <h6 class="card-title mb-1">{{ event.title }}</h6>
+                            <span class="badge bg-secondary">{{ event.event_code }}</span>
+                            <small class="text-muted d-block">Waiting for admin approval</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <p class="text-muted mb-0">No pending approvals</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Available Events -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-bullhorn"></i> Available Events</h5>
+            </div>
+            <div class="card-body">
+                {% if available_events %}
+                    {% for event in available_events %}
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <h6 class="card-title mb-1">{{ event.title }}</h6>
+                            <span class="badge bg-secondary">{{ event.event_code }}</span>
+                            <small class="text-muted d-block">{{ event.description[:80] }}...</small>
+                            <a href="{{ url_for('voter.join_event') }}" class="btn btn-sm btn-info mt-2">Join Event</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <p class="text-muted mb-0">No available events at the moment</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

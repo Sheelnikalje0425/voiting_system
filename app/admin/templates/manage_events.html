@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Events - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-alt"></i> Manage Events</h2>
+    <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Create New Event
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0"><i class="fas fa-list"></i> All Events</h5>
+    </div>
+    <div class="card-body">
+        {% if events %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Event Code</th>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Phase</th>
+                        <th>Votes</th>
+                        <th>Registrations</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in events %}
+                    <tr>
+                        <td><strong>{{ event.event_code }}</strong></td>
+                        <td>
+                            <div>
+                                <strong>{{ event.title }}</strong>
+                                {% if not event.is_active %}
+                                <span class="badge bg-danger">Inactive</span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">{{ event.description[:50] }}...</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary text-capitalize">{{ event.event_type }}</span>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if event.phase == 'registration' %}bg-warning
+                                {% elif event.phase == 'voting' %}bg-success
+                                {% else %}bg-info{% endif %}">
+                                {{ event.phase|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="fw-bold">{{ event.get_vote_count() }}</span>
+                        </td>
+                        <td>
+                            <span class="fw-bold">{{ event.registrations|length }}</span>
+                        </td>
+                        <td>
+                            <small>{{ event.start_time.strftime('%Y-%m-%d') }}</small>
+                            <br>
+                            <small class="text-muted">{{ event.start_time.strftime('%H:%M') }}</small>
+                        </td>
+                        <td>
+                            <small>{{ event.end_time.strftime('%Y-%m-%d') }}</small>
+                            <br>
+                            <small class="text-muted">{{ event.end_time.strftime('%H:%M') }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin.event_results', event_id=event.id) }}" 
+                                   class="btn btn-outline-info" title="View Results">
+                                    <i class="fas fa-chart-bar"></i>
+                                </a>
+                                <a href="{{ url_for('admin.voter_approval') }}" 
+                                   class="btn btn-outline-warning" title="Manage Voters">
+                                    <i class="fas fa-users"></i>
+                                </a>
+                                <button class="btn btn-outline-secondary phase-control-btn" 
+                                        data-event-id="{{ event.id }}" 
+                                        data-current-phase="{{ event.phase }}"
+                                        title="Change Phase">
+                                    <i class="fas fa-cog"></i>
+                                </button>
+                                {% if event.is_active %}
+                                <button class="btn btn-outline-danger deactivate-btn" 
+                                        data-event-id="{{ event.id }}" title="Deactivate">
+                                    <i class="fas fa-pause"></i>
+                                </button>
+                                {% else %}
+                                <button class="btn btn-outline-success activate-btn" 
+                                        data-event-id="{{ event.id }}" title="Activate">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+            <h5>No Events Created</h5>
+            <p class="text-muted">You haven't created any events yet.</p>
+            <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create Your First Event
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Event Statistics -->
+{% if events %}
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ events|length }}</h3>
+                <p>Total Events</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ events|selectattr('phase', 'equalto', 'voting')|list|length }}</h3>
+                <p>Active Voting</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ events|sum(attribute='get_vote_count') }}</h3>
+                <p>Total Votes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ events|sum(attribute='registrations|length') }}</h3>
+                <p>Total Registrations</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Phase Control Modal -->
+<div class="modal fade" id="phaseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Change Event Phase</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Select the new phase for event: <strong id="eventTitle"></strong></p>
+                <div class="form-group">
+                    <label for="newPhase" class="form-label">New Phase:</label>
+                    <select class="form-select" id="newPhase">
+                        <option value="registration">Registration Phase</option>
+                        <option value="voting">Voting Phase</option>
+                        <option value="results">Results Phase</option>
+                    </select>
+                </div>
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> Changing phases may affect voter access and functionality.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmPhaseChange">Change Phase</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let currentEventId = null;
+    
+    // Phase control
+    document.querySelectorAll('.phase-control-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            currentEventId = this.dataset.eventId;
+            const currentPhase = this.dataset.currentPhase;
+            
+            document.getElementById('eventTitle').textContent = 
+                this.closest('tr').querySelector('td:nth-child(2) strong').textContent;
+            
+            document.getElementById('newPhase').value = currentPhase;
+            
+            const modal = new bootstrap.Modal(document.getElementById('phaseModal'));
+            modal.show();
+        });
+    });
+    
+    // Confirm phase change
+    document.getElementById('confirmPhaseChange').addEventListener('click', function() {
+        const newPhase = document.getElementById('newPhase').value;
+        
+        fetch(`/admin/events/${currentEventId}/change_phase`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ phase: newPhase })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Event phase changed successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error changing phase: ' + error);
+        });
+        
+        bootstrap.Modal.getInstance(document.getElementById('phaseModal')).hide();
+    });
+    
+    // Activate/Deactivate events
+    document.querySelectorAll('.activate-btn, .deactivate-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const eventId = this.dataset.eventId;
+            const action = this.classList.contains('activate-btn') ? 'activate' : 'deactivate';
+            
+            if (confirm(`Are you sure you want to ${action} this event?`)) {
+                // In a real app, this would call an API endpoint
+                alert(`Event ${action}d successfully!`);
+                location.reload();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

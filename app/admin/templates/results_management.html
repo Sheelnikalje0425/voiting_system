@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Results - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar"></i> Voting Results</h2>
+    <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Results
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-info text-white">
+        <h4 class="mb-0">{{ event.title }}</h4>
+        <small class="opacity-75">Event Code: {{ event.event_code }} | Total Votes: {{ event.get_vote_count() }}</small>
+    </div>
+    <div class="card-body">
+        {% if results %}
+        <div class="row">
+            <!-- Results Table -->
+            <div class="col-md-6">
+                <h5>Detailed Results</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Option</th>
+                                <th>Votes</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body">
+                            {% for result in results %}
+                            <tr>
+                                <td>{{ result.option }}</td>
+                                <td>{{ result.votes }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 20px;">
+                                            <div class="progress-bar result-progress" 
+                                                 data-percentage="{{ result.percentage }}"
+                                                 role="progressbar" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                            </div>
+                                        </div>
+                                        <span class="percentage-text">{{ "%.1f"|format(result.percentage) }}%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Results Summary -->
+            <div class="col-md-6">
+                <h5>Results Summary</h5>
+                <div class="card bg-light">
+                    <div class="card-body">
+                        {% set winner = results|max(attribute='votes') %}
+                        <div class="text-center mb-4">
+                            <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+                            <h4>Winner</h4>
+                            <h3 class="text-success">{{ winner.option }}</h3>
+                            <p class="mb-0">{{ winner.votes }} votes ({{ "%.1f"|format(winner.percentage) }}%)</p>
+                        </div>
+
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h6>Total Votes</h6>
+                                <h4 class="text-primary">{{ event.get_vote_count() }}</h4>
+                            </div>
+                            <div class="col-6">
+                                <h6>Turnout</h6>
+                                <h4 class="text-info">
+                                    {% if event.registrations %}
+                                        {{ "%.1f"|format((event.get_vote_count() / event.registrations|length) * 100) }}%
+                                    {% else %}
+                                        0%
+                                    {% endif %}
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Chart (Simple) -->
+                <div class="mt-4">
+                    <h6>Vote Distribution</h6>
+                    <div id="distribution-chart">
+                        {% for result in results %}
+                        <div class="mb-2 distribution-item" data-percentage="{{ result.percentage }}" data-index="{{ loop.index0 }}">
+                            <div class="d-flex justify-content-between">
+                                <span>{{ result.option }}</span>
+                                <span>{{ result.votes }} votes</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar distribution-bar" role="progressbar">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase Control -->
+        <div class="card mt-4">
+            <div class="card-header bg-warning">
+                <h6 class="mb-0"><i class="fas fa-cog"></i> Event Phase Control</h6>
+            </div>
+            <div class="card-body">
+                <p>Current Phase: <strong class="text-uppercase">{{ event.phase }}</strong></p>
+                <div class="btn-group">
+                    <button class="btn btn-outline-primary phase-btn" data-phase="registration">
+                        Set to Registration
+                    </button>
+                    <button class="btn btn-outline-success phase-btn" data-phase="voting">
+                        Set to Voting
+                    </button>
+                    <button class="btn btn-outline-info phase-btn" data-phase="results">
+                        Publish Results
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+            <h5>No Votes Yet</h5>
+            <p class="text-muted">No votes have been cast in this event yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Hidden data for JavaScript -->
+<div id="event-data" data-event-id="{{ event.id }}" style="display: none;"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize progress bars
+    initializeProgressBars();
+    
+    // Initialize phase control
+    initializePhaseControl();
+});
+
+function initializeProgressBars() {
+    // Initialize result progress bars
+    var progressBars = document.querySelectorAll('.result-progress');
+    progressBars.forEach(function(bar) {
+        var percentage = bar.getAttribute('data-percentage');
+        bar.style.width = percentage + '%';
+        bar.setAttribute('aria-valuenow', percentage);
+    });
+    
+    // Initialize distribution bars
+    var distributionItems = document.querySelectorAll('.distribution-item');
+    distributionItems.forEach(function(item) {
+        var percentage = item.getAttribute('data-percentage');
+        var index = parseInt(item.getAttribute('data-index'));
+        var bar = item.querySelector('.distribution-bar');
+        
+        bar.style.width = percentage + '%';
+        bar.style.backgroundColor = getColorForIndex(index);
+    });
+}
+
+function initializePhaseControl() {
+    var phaseButtons = document.querySelectorAll('.phase-btn');
+    var eventId = document.getElementById('event-data').getAttribute('data-event-id');
+    
+    phaseButtons.forEach(function(button) {
+        button.addEventListener('click', function() {
+            var newPhase = this.getAttribute('data-phase');
+            if (confirm('Are you sure you want to change the event phase to ' + newPhase.toUpperCase() + '?')) {
+                changeEventPhase(eventId, newPhase);
+            }
+        });
+    });
+}
+
+function changeEventPhase(eventId, newPhase) {
+    fetch('/admin/events/' + eventId + '/change_phase', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ phase: newPhase })
+    })
+    .then(function(response) {
+        return response.json();
+    })
+    .then(function(data) {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(function(error) {
+        alert('Error changing phase: ' + error);
+    });
+}
+
+function getColorForIndex(index) {
+    var hues = [0, 60, 120, 180, 240, 300];
+    var hue = hues[index % hues.length];
+    return 'hsl(' + hue + ', 70%, 50%)';
+}
+</script>
+
+<style>
+.progress-bar {
+    transition: width 0.5s ease-in-out;
+}
+.distribution-bar {
+    transition: width 0.5s ease-in-out;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,71 @@
+/* Admin-specific styles */
+
+/* Dashboard Stats */
+.stats-card {
+    border: none;
+    border-radius: 10px;
+    transition: transform 0.3s ease;
+}
+
+.stats-card:hover {
+    transform: translateY(-3px);
+}
+
+/* Sidebar (if needed) */
+.admin-sidebar {
+    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+    min-height: 100vh;
+    color: white;
+}
+
+.admin-sidebar .nav-link {
+    color: #bdc3c7;
+    padding: 12px 20px;
+    border-radius: 5px;
+    margin: 2px 0;
+    transition: all 0.3s ease;
+}
+
+.admin-sidebar .nav-link:hover,
+.admin-sidebar .nav-link.active {
+    color: white;
+    background-color: #3498db;
+}
+
+/* Management Tables */
+.management-table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+}
+
+.action-buttons .btn {
+    margin: 2px;
+}
+
+/* Phase Badges */
+.phase-badge-registration {
+    background-color: var(--warning-color);
+    color: #000;
+}
+
+.phase-badge-voting {
+    background-color: var(--success-color);
+    color: white;
+}
+
+.phase-badge-results {
+    background-color: var(--info-color);
+    color: white;
+}
+
+/* Quick Actions */
+.quick-action-card {
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.quick-action-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-3px);
+}

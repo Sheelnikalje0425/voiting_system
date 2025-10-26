@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tachometer-alt"></i> Admin Dashboard</h2>
+    <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Create New Event
+    </a>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.total_events }}</h3>
+                <p>Total Events</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.active_events }}</h3>
+                <p>Active Events</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.total_votes }}</h3>
+                <p>Total Votes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.pending_approvals }}</h3>
+                <p>Pending Approvals</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Events -->
+<div class="card">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> My Created Events</h5>
+    </div>
+    <div class="card-body">
+        {% if events %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Event Code</th>
+                        <th>Title</th>
+                        <th>Phase</th>
+                        <th>Votes</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in events %}
+                    <tr>
+                        <td><strong>{{ event.event_code }}</strong></td>
+                        <td>{{ event.title }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if event.phase == 'registration' %}bg-warning
+                                {% elif event.phase == 'voting' %}bg-success
+                                {% else %}bg-info{% endif %}">
+                                {{ event.phase|title }}
+                            </span>
+                        </td>
+                        <td>{{ event.get_vote_count() }}</td>
+                        <td>
+                            <a href="{{ url_for('admin.event_results', event_id=event.id) }}" 
+                               class="btn btn-sm btn-info">
+                                <i class="fas fa-chart-bar"></i> Results
+                            </a>
+                            <a href="{{ url_for('admin.voter_approval') }}" 
+                               class="btn btn-sm btn-warning">
+                                <i class="fas fa-users"></i> Manage
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+            <h5>No events created yet</h5>
+            <p>Create your first voting event to get started!</p>
+            <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create First Event
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card action-card">
+            <div class="card-body text-center">
+                <i class="fas fa-users-cog fa-2x text-warning mb-3"></i>
+                <h5>Voter Approval</h5>
+                <p>Approve or reject voter registrations</p>
+                <a href="{{ url_for('admin.voter_approval') }}" class="btn btn-warning">Manage Voters</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card action-card">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-pie fa-2x text-info mb-3"></i>
+                <h5>View Results</h5>
+                <p>Check voting results and analytics</p>
+                <a href="{{ url_for('admin.manage_events') }}" class="btn btn-info">View Results</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card action-card">
+            <div class="card-body text-center">
+                <i class="fas fa-cog fa-2x text-secondary mb-3"></i>
+                <h5>Event Management</h5>
+                <p>Manage all your voting events</p>
+                <a href="{{ url_for('admin.manage_events') }}" class="btn btn-secondary">Manage Events</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

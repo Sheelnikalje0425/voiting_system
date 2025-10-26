@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Results - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white text-center">
+                <h3 class="mb-0"><i class="fas fa-chart-bar"></i> Voting Results</h3>
+                <p class="mb-0 mt-2">{{ event.title }}</p>
+                <small>Event Code: {{ event.event_code }}</small>
+            </div>
+            <div class="card-body">
+                {% if results %}
+                <!-- Results Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-8 mx-auto">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                {% set winner = results|max(attribute='votes') %}
+                                <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+                                <h4 class="text-success">{{ winner.option }}</h4>
+                                <p class="lead">is the winner with {{ winner.votes }} votes ({{ "%.1f"|format(winner.percentage) }}%)</p>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-4">
+                                        <h6>Total Votes</h6>
+                                        <h4 class="text-primary">{{ event.get_vote_count() }}</h4>
+                                    </div>
+                                    <div class="col-4">
+                                        <h6>Options</h6>
+                                        <h4 class="text-info">{{ results|length }}</h4>
+                                    </div>
+                                    <div class="col-4">
+                                        <h6>Your Vote</h6>
+                                        <h5 class="{% if voter_vote %}text-success{% else %}text-muted{% endif %}">
+                                            {% if voter_vote %}
+                                            <i class="fas fa-check-circle"></i> Cast
+                                            {% else %}
+                                            <i class="fas fa-times-circle"></i> Not Cast
+                                            {% endif %}
+                                        </h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Results -->
+                <h5 class="text-center mb-4">Detailed Results</h5>
+                <div class="row">
+                    <div class="col-md-8 mx-auto">
+                        {% for result in results %}
+                        <div class="card mb-3 result-card {% if result.option == winner.option %}border-warning{% endif %}" 
+                             data-is-winner="{% if result.option == winner.option %}true{% else %}false{% endif %}"
+                             data-user-vote="{% if voter_vote and voter_vote.vote_option == result.option %}true{% else %}false{% endif %}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0 result-option">
+                                        {{ result.option }}
+                                        {% if result.option == winner.option %}
+                                        <i class="fas fa-crown text-warning winner-icon"></i>
+                                        {% endif %}
+                                        {% if voter_vote and voter_vote.vote_option == result.option %}
+                                        <small class="text-success user-vote-indicator">(Your Vote)</small>
+                                        {% endif %}
+                                    </h6>
+                                    <div class="text-end">
+                                        <strong class="vote-count">{{ result.votes }} votes</strong>
+                                        <br>
+                                        <small class="text-muted percentage-display">{{ "%.1f"|format(result.percentage) }}%</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar result-progress-bar" 
+                                         data-percentage="{{ result.percentage }}"
+                                         role="progressbar" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                        <span class="progress-text">{{ "%.1f"|format(result.percentage) }}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Results Visualization -->
+                <div class="row mt-5">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-chart-pie"></i> Vote Distribution</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="simple-pie-chart">
+                                    {% for result in results %}
+                                    <div class="d-flex align-items-center mb-2 distribution-item" data-index="{{ loop.index0 }}">
+                                        <div class="color-box me-2"></div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between">
+                                                <span class="distribution-option">{{ result.option }}</span>
+                                                <span class="distribution-votes">{{ result.votes }} votes</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Result Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <strong>Event Status:</strong>
+                                    <span class="badge bg-success float-end">Results Published</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong>Voting Period:</strong>
+                                    <div class="float-end text-end">
+                                        <small>{{ event.start_time.strftime('%b %d, %Y %H:%M') }}</small><br>
+                                        <small>to {{ event.end_time.strftime('%b %d, %Y %H:%M') }}</small>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <strong>Total Participants:</strong>
+                                    <span class="float-end">{{ event.registrations|length }} voters</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong>Voter Turnout:</strong>
+                                    <span class="float-end text-success">
+                                        {% if event.registrations %}
+                                            {{ "%.1f"|format((event.get_vote_count() / event.registrations|length) * 100) }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-bar fa-4x text-muted mb-3"></i>
+                    <h4>No Results Available</h4>
+                    <p class="text-muted">Results are not yet available for this event.</p>
+                    <a href="{{ url_for('voter.dashboard') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="card-footer text-center">
+                <div class="btn-group">
+                    <a href="{{ url_for('voter.event_forum', event_code=event.event_code) }}" 
+                       class="btn btn-outline-primary">
+                        <i class="fas fa-comments"></i> Discussion Forum
+                    </a>
+                    <a href="{{ url_for('voter.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                    <button onclick="window.print()" class="btn btn-outline-info">
+                        <i class="fas fa-print"></i> Print Results
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initializeVoterResults();
+});
+
+function initializeVoterResults() {
+    // Initialize progress bars
+    var progressBars = document.querySelectorAll('.result-progress-bar');
+    progressBars.forEach(function(bar) {
+        var percentage = bar.getAttribute('data-percentage');
+        bar.style.width = '0%';
+        setTimeout(function() {
+            bar.style.width = percentage + '%';
+        }, 100);
+    });
+    
+    // Initialize distribution colors
+    var distributionItems = document.querySelectorAll('.distribution-item');
+    distributionItems.forEach(function(item) {
+        var index = parseInt(item.getAttribute('data-index'));
+        var colorBox = item.querySelector('.color-box');
+        colorBox.style.backgroundColor = getColorForIndex(index);
+        colorBox.style.width = '20px';
+        colorBox.style.height = '20px';
+        colorBox.style.borderRadius = '3px';
+        colorBox.style.border = '2px solid #fff';
+        colorBox.style.boxShadow = '0 1px 3px rgba(0,0,0,0.2)';
+    });
+}
+
+function getColorForIndex(index) {
+    var hues = [0, 60, 120, 180, 240, 300];
+    var hue = hues[index % hues.length];
+    return 'hsl(' + hue + ', 70%, 50%)';
+}
+</script>
+
+<style>
+.progress {
+    background-color: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    border-radius: 10px;
+    transition: width 1s ease-in-out;
+    position: relative;
+}
+
+.progress-text {
+    position: absolute;
+    right: 10px;
+    color: white;
+    font-weight: bold;
+    font-size: 12px;
+    text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+}
+
+@media print {
+    .btn-group {
+        display: none;
+    }
+}
+</style>
+{% endblock %}

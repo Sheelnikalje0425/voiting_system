@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Voter Approval - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-user-check"></i> Voter Approval Panel</h2>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header bg-warning text-white">
+        <h5 class="mb-0"><i class="fas fa-clock"></i> Pending Approvals</h5>
+    </div>
+    <div class="card-body">
+        {% if registrations %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Voter Name</th>
+                        <th>Email</th>
+                        <th>Event</th>
+                        <th>Event Code</th>
+                        <th>Registered On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reg in registrations %}
+                    <tr>
+                        <td>{{ reg.voter.user.name }}</td>
+                        <td>{{ reg.voter.user.email }}</td>
+                        <td>{{ reg.event.title }}</td>
+                        <td><strong>{{ reg.event.event_code }}</strong></td>
+                        <td>{{ reg.registered_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-success approve-btn" 
+                                    data-registration-id="{{ reg.id }}">
+                                <i class="fas fa-check"></i> Approve
+                            </button>
+                            <button class="btn btn-sm btn-danger reject-btn" 
+                                    data-registration-id="{{ reg.id }}">
+                                <i class="fas fa-times"></i> Reject
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+            <h5>No Pending Approvals</h5>
+            <p class="text-muted">All voter registrations have been processed.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Approved Voters -->
+<div class="card mt-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-users"></i> Approved Voters</h5>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">Voters who have been approved for your events.</p>
+        <!-- This would typically show approved voters -->
+        <div class="text-center text-muted py-3">
+            <i class="fas fa-info-circle"></i> Approved voters list will be displayed here
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Approve voter
+    document.querySelectorAll('.approve-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const registrationId = this.dataset.registrationId;
+            approveVoter(registrationId);
+        });
+    });
+
+    // Reject voter
+    document.querySelectorAll('.reject-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const registrationId = this.dataset.registrationId;
+            rejectVoter(registrationId);
+        });
+    });
+
+    function approveVoter(registrationId) {
+        if (confirm('Are you sure you want to approve this voter?')) {
+            fetch(`/admin/voters/${registrationId}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Voter approved successfully!');
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('Error approving voter: ' + error);
+            });
+        }
+    }
+
+    function rejectVoter(registrationId) {
+        if (confirm('Are you sure you want to reject this voter?')) {
+            alert('Reject functionality would be implemented here');
+            // Similar to approve but with reject endpoint
+        }
+    }
+});
+</script>
+{% endblock %}

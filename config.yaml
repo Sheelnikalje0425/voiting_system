@@ -1,0 +1,27 @@
+app:
+  name: "Smart Election System"
+  version: "1.0.0"
+  description: "Secure Digital Voting Platform"
+
+database:
+  type: "sqlite"
+  path: "database/voting_system.db"
+
+security:
+  min_password_length: 8
+  session_timeout: 3600  # 1 hour
+  max_login_attempts: 5
+
+voting:
+  max_options_per_event: 10
+  min_voters_per_event: 1
+  auto_phase_update: true
+
+face_recognition:
+  confidence_threshold: 0.6
+  training_samples: 51
+  image_size: 50
+
+uploads:
+  allowed_extensions: ["png", "jpg", "jpeg", "gif", "pdf"]
+  max_file_size: 16MB

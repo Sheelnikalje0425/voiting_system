@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Forum - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-comments"></i> Discussion Forum</h4>
+                <span class="badge bg-light text-dark">{{ event.title }}</span>
+            </div>
+            <div class="card-body">
+                <!-- New Post Form -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6><i class="fas fa-edit"></i> Create New Post</h6>
+                        <form method="POST">
+                            <div class="mb-3">
+                                <textarea class="form-control" name="content" rows="3" 
+                                          placeholder="Share your thoughts about this event..." 
+                                          required></textarea>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle"></i> Be respectful and constructive
+                                </small>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane"></i> Post Message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Forum Posts -->
+                <div id="forum-posts">
+                    {% if posts %}
+                        {% for post in posts %}
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <!-- Post Header -->
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="user-avatar bg-info text-white rounded-circle d-flex align-items-center justify-content-center" 
+                                             style="width: 40px; height: 40px; font-weight: bold;">
+                                            {{ post.user.name[0]|upper }}
+                                        </div>
+                                        <div class="ms-3">
+                                            <h6 class="mb-0">{{ post.user.name }}</h6>
+                                            <small class="text-muted">
+                                                {{ post.created_at.strftime('%b %d, %Y at %H:%M') }}
+                                                {% if post.user.role == 'admin' %}
+                                                <span class="badge bg-warning ms-1">Admin</span>
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="vote-buttons">
+                                        <button class="btn btn-sm btn-outline-success upvote-btn" 
+                                                data-post-id="{{ post.id }}">
+                                            <i class="fas fa-thumbs-up"></i> {{ post.upvotes }}
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger downvote-btn" 
+                                                data-post-id="{{ post.id }}">
+                                            <i class="fas fa-thumbs-down"></i> {{ post.downvotes }}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Post Content -->
+                                <div class="post-content mb-3">
+                                    <p class="mb-0">{{ post.content }}</p>
+                                </div>
+
+                                <!-- Reply Form -->
+                                <div class="reply-section">
+                                    <form method="POST" class="reply-form">
+                                        <input type="hidden" name="parent_id" value="{{ post.id }}">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" name="content" 
+                                                   placeholder="Write a reply..." required>
+                                            <button class="btn btn-outline-primary" type="submit">
+                                                <i class="fas fa-reply"></i> Reply
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <!-- Replies -->
+                                {% if post.replies %}
+                                <div class="replies mt-3 ms-4">
+                                    {% for reply in post.replies %}
+                                    <div class="card mb-2">
+                                        <div class="card-body py-2">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="user-avatar bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" 
+                                                         style="width: 30px; height: 30px; font-size: 12px; font-weight: bold;">
+                                                        {{ reply.user.name[0]|upper }}
+                                                    </div>
+                                                    <div class="ms-2">
+                                                        <small class="fw-bold">{{ reply.user.name }}</small>
+                                                        <br>
+                                                        <small class="text-muted">
+                                                            {{ reply.created_at.strftime('%b %d %H:%M') }}
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                                <div class="vote-buttons">
+                                                    <button class="btn btn-sm btn-outline-success upvote-btn" 
+                                                            data-post-id="{{ reply.id }}">
+                                                        <i class="fas fa-thumbs-up"></i> {{ reply.upvotes }}
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger downvote-btn" 
+                                                            data-post-id="{{ reply.id }}">
+                                                        <i class="fas fa-thumbs-down"></i> {{ reply.downvotes }}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <p class="mb-0 mt-1 small">{{ reply.content }}</p>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                        <h5>No Discussions Yet</h5>
+                        <p class="text-muted">Be the first to start a discussion about this event!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-md-4">
+        <!-- Event Info -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Event Information</h6>
+            </div>
+            <div class="card-body">
+                <h6>{{ event.title }}</h6>
+                <p class="small text-muted">{{ event.description }}</p>
+                <div class="mb-2">
+                    <strong>Event Code:</strong>
+                    <span class="badge bg-secondary">{{ event.event_code }}</span>
+                </div>
+                <div class="mb-2">
+                    <strong>Current Phase:</strong>
+                    <span class="badge 
+                        {% if event.phase == 'registration' %}bg-warning
+                        {% elif event.phase == 'voting' %}bg-success
+                        {% else %}bg-info{% endif %}">
+                        {{ event.phase|title }}
+                    </span>
+                </div>
+                <div class="mb-2">
+                    <strong>Total Posts:</strong>
+                    <span>{{ posts|length }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forum Guidelines -->
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h6 class="mb-0"><i class="fas fa-gavel"></i> Forum Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <ul class="small mb-0">
+                    <li>Be respectful to other participants</li>
+                    <li>Stay on topic related to the event</li>
+                    <li>No spam or promotional content</li>
+                    <li>Use upvotes for helpful content</li>
+                    <li>Report inappropriate posts to admin</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if event.phase == 'voting' %}
+                    <a href="{{ url_for('voter.vote', event_code=event.event_code) }}" 
+                       class="btn btn-success btn-sm">
+                        <i class="fas fa-vote-yea"></i> Cast Your Vote
+                    </a>
+                    {% endif %}
+                    {% if event.phase == 'results' %}
+                    <a href="{{ url_for('voter.view_results', event_code=event.event_code) }}" 
+                       class="btn btn-info btn-sm">
+                        <i class="fas fa-chart-bar"></i> View Results
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('voter.dashboard') }}" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.user-avatar {
+    flex-shrink: 0;
+}
+
+.replies {
+    border-left: 3px solid #e9ecef;
+    padding-left: 15px;
+}
+
+.post-content {
+    line-height: 1.6;
+}
+
+.vote-buttons .btn {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+.reply-form {
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
+}
+
+.reply-form:hover {
+    opacity: 1;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Voting functionality
+    document.querySelectorAll('.upvote-btn, .downvote-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const postId = this.dataset.postId;
+            const isUpvote = this.classList.contains('upvote-btn');
+            
+            // Simple visual feedback
+            if (isUpvote) {
+                this.classList.remove('btn-outline-success');
+                this.classList.add('btn-success');
+            } else {
+                this.classList.remove('btn-outline-danger');
+                this.classList.add('btn-danger');
+            }
+            
+            // In a real app, this would send an AJAX request to the server
+            console.log(`${isUpvote ? 'Upvoted' : 'Downvoted'} post ${postId}`);
+        });
+    });
+
+    // Auto-expand reply forms on focus
+    document.querySelectorAll('.reply-form input').forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.parentElement.style.opacity = '1';
+        });
+    });
+});
+</script>
+{% endblock %}

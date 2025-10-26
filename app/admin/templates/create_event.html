@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Create Event - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-plus-circle"></i> Create New Voting Event</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Event Title *</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               placeholder="e.g., College Fest Theme Selection" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="3" placeholder="Describe the purpose of this voting event..."></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="event_type" class="form-label">Event Type *</label>
+                        <select class="form-select" id="event_type" name="event_type" required>
+                            <option value="">Select event type...</option>
+                            <option value="election">Election</option>
+                            <option value="poll">Poll</option>
+                            <option value="survey">Survey</option>
+                            <option value="proposal">Proposal</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="options" class="form-label">Options/Candidates *</label>
+                        <input type="text" class="form-control" id="options" name="options" 
+                               placeholder="Enter options separated by commas (e.g., Option A, Option B, Option C)" required>
+                        <div class="form-text">Separate each option with a comma</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="start_time" class="form-label">Start Date & Time *</label>
+                                <input type="datetime-local" class="form-control" id="start_time" name="start_time" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="end_time" class="form-label">End Date & Time *</label>
+                                <input type="datetime-local" class="form-control" id="end_time" name="end_time" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-check"></i> Create Event
+                        </button>
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Event Creation Tips -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Event Creation Tips</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Event codes are generated automatically and are unique</li>
+                    <li>Share the event code with voters for registration</li>
+                    <li>Set realistic timeframes for registration and voting phases</li>
+                    <li>Clear, distinct options work best for voting</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center rounded mb-4">
+    <h1 class="display-4">Smart Election System</h1>
+    <p class="lead">Secure, Transparent, and Efficient Digital Voting</p>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card action-card text-center">
+            <div class="card-body">
+                <i class="fas fa-plus-circle fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Create Event</h5>
+                <p class="card-text">Admin - Create new voting events</p>
+                <a href="{{ url_for('admin.create_event') }}" class="btn btn-primary">Create</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card action-card text-center">
+            <div class="card-body">
+                <i class="fas fa-users fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Join Event</h5>
+                <p class="card-text">User - Join existing voting events</p>
+                <a href="{{ url_for('voter.join_event') }}" class="btn btn-success">Join</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card action-card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-bar fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Explore Events</h5>
+                <p class="card-text">View ongoing and past events</p>
+                <a href="{{ url_for('voter.my_events') }}" class="btn btn-info">Explore</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mt-5">
+    <div class="col-12">
+        <h3>Quick Stats</h3>
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h4>{{ stats.total_events if stats else 0 }}</h4>
+                        <p>Total Events</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h4>{{ stats.active_events if stats else 0 }}</h4>
+                        <p>Active Events</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <h4>{{ stats.total_votes if stats else 0 }}</h4>
+                        <p>Total Votes</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h4>{{ stats.pending_approvals if stats else 0 }}</h4>
+                        <p>Pending Approvals</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
