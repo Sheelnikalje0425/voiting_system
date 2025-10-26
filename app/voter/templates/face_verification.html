@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Face Verification - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-lg">
+            <div class="card-header bg-warning text-white text-center">
+                <h3 class="mb-0"><i class="fas fa-camera"></i> Face Verification Required</h3>
+            </div>
+            <div class="card-body">
+                <!-- Event Info -->
+                <div class="text-center mb-4">
+                    <h4>{{ event.title }}</h4>
+                    <p class="text-muted">Please verify your identity using face recognition to proceed with voting</p>
+                    <div class="badge bg-info">{{ event.event_code }}</div>
+                </div>
+
+                <!-- Face Verification Interface -->
+                <div class="text-center">
+                    <div id="camera-container" class="mb-4">
+                        <video id="video" width="640" height="480" autoplay class="rounded border"></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                    </div>
+                    
+                    <div id="verification-status" class="alert alert-info">
+                        <i class="fas fa-camera"></i> Please look at the camera for face verification
+                    </div>
+                    
+                    <div class="verification-controls">
+                        <button id="start-verification" class="btn btn-primary btn-lg">
+                            <i class="fas fa-play"></i> Start Verification
+                        </button>
+                        <button id="retry-verification" class="btn btn-warning btn-lg" style="display: none;">
+                            <i class="fas fa-redo"></i> Try Again
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Verification Instructions -->
+                <div class="alert alert-secondary mt-4">
+                    <h6><i class="fas fa-info-circle"></i> Verification Instructions:</h6>
+                    <ul class="mb-0">
+                        <li>Ensure good lighting on your face</li>
+                        <li>Look directly at the camera</li>
+                        <li>Remove sunglasses or hats</li>
+                        <li>Stay still during verification</li>
+                    </ul>
+                </div>
+
+                <!-- Hidden form for verification result -->
+                <form id="verification-form" method="POST" enctype="multipart/form-data" style="display: none;">
+                    <input type="file" name="face_frame" id="face-frame-input">
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const startBtn = document.getElementById('start-verification');
+    const retryBtn = document.getElementById('retry-verification');
+    const statusDiv = document.getElementById('verification-status');
+    const verificationForm = document.getElementById('verification-form');
+    const faceFrameInput = document.getElementById('face-frame-input');
+    
+    let stream = null;
+    let verificationInProgress = false;
+
+    // Start camera
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { width: 640, height: 480 } 
+            });
+            video.srcObject = stream;
+            startBtn.disabled = false;
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Cannot access camera. Please check permissions.';
+            statusDiv.className = 'alert alert-danger';
+        }
+    }
+
+    // Capture frame and send for verification
+    function captureAndVerify() {
+        if (verificationInProgress) return;
+        
+        verificationInProgress = true;
+        statusDiv.innerHTML = '<i class="fas fa-sync fa-spin"></i> Verifying face...';
+        statusDiv.className = 'alert alert-warning';
+        
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Convert canvas to blob and send to server
+        canvas.toBlob(async (blob) => {
+            try {
+                // Create file from blob
+                const file = new File([blob], 'verification_frame.jpg', { type: 'image/jpeg' });
+                
+                // Create data transfer and set file
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                faceFrameInput.files = dataTransfer.files;
+                
+                // Submit form
+                verificationForm.submit();
+            } catch (error) {
+                console.error('Verification error:', error);
+                statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Verification error. Please try again.';
+                statusDiv.className = 'alert alert-danger';
+                retryBtn.style.display = 'inline-block';
+                startBtn.style.display = 'none';
+                verificationInProgress = false;
+            }
+        }, 'image/jpeg');
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', function() {
+        this.style.display = 'none';
+        retryBtn.style.display = 'none';
+        captureAndVerify();
+    });
+
+    retryBtn.addEventListener('click', function() {
+        this.style.display = 'none';
+        startBtn.style.display = 'inline-block';
+        statusDiv.innerHTML = '<i class="fas fa-camera"></i> Please look at the camera for face verification';
+        statusDiv.className = 'alert alert-info';
+        verificationInProgress = false;
+    });
+
+    // Initialize camera on page load
+    startCamera();
+});
+</script>
+
+<style>
+#camera-container {
+    position: relative;
+    display: inline-block;
+}
+
+#video {
+    border: 3px solid #dee2e6;
+    background: #f8f9fa;
+}
+
+.verification-controls {
+    margin: 20px 0;
+}
+</style>
+{% endblock %}

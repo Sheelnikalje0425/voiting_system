@@ -1,11 +1,14 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
+from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, session
 from flask_login import login_required, current_user
 from app import db
 from app.models.user import User, Voter, EventRegistration
 from app.models.event import Event
 from app.models.vote import Vote
 from app.models.forum import ForumPost
+from app.utils.face_recognition import face_recognizer
 from datetime import datetime
+import cv2
+import numpy as np
 
 # Define blueprint with explicit template folder
 voter_bp = Blueprint('voter', __name__, template_folder='templates')
@@ -37,7 +40,6 @@ def voter_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-# Then define routes
 @voter_bp.route('/dashboard')
 @login_required
 @voter_required
@@ -117,12 +119,91 @@ def join_event():
     
     return render_template('join_event.html')
 
+@voter_bp.route('/vote/<string:event_code>/verify', methods=['GET', 'POST'])
+@login_required
+@voter_required
+def verify_face_for_voting(event_code):
+    """Face verification before voting"""
+    voter_profile = get_voter_profile()
+    
+    event = Event.query.filter_by(event_code=event_code).first_or_404()
+    
+    # Check if voter is approved for this event
+    registration = EventRegistration.query.filter_by(
+        event_id=event.id,
+        voter_id=voter_profile.id,
+        approved=True
+    ).first()
+    
+    if not registration:
+        flash('You are not approved to vote in this event!', 'danger')
+        return redirect(url_for('voter.dashboard'))
+    
+    # Check if already voted
+    existing_vote = Vote.query.filter_by(
+        event_id=event.id,
+        voter_id=voter_profile.id
+    ).first()
+    
+    if existing_vote:
+        flash('You have already voted in this event!', 'warning')
+        return redirect(url_for('voter.dashboard'))
+    
+    # Check if event is in voting phase
+    if event.phase != 'voting':
+        flash('Voting is not active for this event!', 'warning')
+        return redirect(url_for('voter.dashboard'))
+    
+    if request.method == 'POST':
+        if 'face_frame' in request.files:
+            face_file = request.files['face_frame']
+            
+            # Convert to OpenCV format
+            file_bytes = np.frombuffer(face_file.read(), np.uint8)
+            frame = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
+            
+            if frame is not None:
+                # Perform face recognition
+                recognized_voter_id = face_recognizer.recognize_face(frame)
+                
+                # Get expected voter identifier (using email)
+                expected_voter_id = current_user.email
+                
+                if recognized_voter_id and recognized_voter_id == expected_voter_id:
+                    # Store verification in session
+                    session[f'face_verified_{event_code}'] = True
+                    session[f'verification_time_{event_code}'] = datetime.utcnow().isoformat()
+                    
+                    flash('Face verification successful! Proceeding to voting...', 'success')
+                    return redirect(url_for('voter.vote', event_code=event_code))
+                else:
+                    flash('Face verification failed. Please try again.', 'danger')
+            else:
+                flash('Error processing face image.', 'danger')
+    
+    return render_template('face_verification.html', event=event)
+
 @voter_bp.route('/vote/<string:event_code>', methods=['GET', 'POST'])
 @login_required
 @voter_required
 def vote(event_code):
-    voter_profile = get_voter_profile()
+    """Voting booth - requires face verification"""
+    # Check if face verification was completed
+    if not session.get(f'face_verified_{event_code}'):
+        flash('Face verification required before voting.', 'warning')
+        return redirect(url_for('voter.verify_face_for_voting', event_code=event_code))
     
+    # Check verification timeout (5 minutes)
+    verification_time = session.get(f'verification_time_{event_code}')
+    if verification_time:
+        verification_dt = datetime.fromisoformat(verification_time)
+        if (datetime.utcnow() - verification_dt).seconds > 300:
+            session.pop(f'face_verified_{event_code}', None)
+            session.pop(f'verification_time_{event_code}', None)
+            flash('Face verification expired. Please verify again.', 'warning')
+            return redirect(url_for('voter.verify_face_for_voting', event_code=event_code))
+    
+    voter_profile = get_voter_profile()
     event = Event.query.filter_by(event_code=event_code).first_or_404()
     
     # Check if voter is approved for this event
@@ -168,6 +249,10 @@ def vote(event_code):
         
         db.session.add(vote)
         db.session.commit()
+        
+        # Clear verification after voting
+        session.pop(f'face_verified_{event_code}', None)
+        session.pop(f'verification_time_{event_code}', None)
         
         flash('Your vote has been recorded successfully!', 'success')
         return redirect(url_for('voter.dashboard'))

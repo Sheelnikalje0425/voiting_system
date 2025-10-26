@@ -11,8 +11,20 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     
-    # Ensure database directory exists
-    os.makedirs(os.path.dirname(Config.DATABASE_PATH), exist_ok=True)
+    # Ensure all required directories exist
+    required_dirs = [
+        os.path.dirname(Config.DATABASE_PATH),  # database directory
+        Config.UPLOAD_FOLDER,
+        os.path.join(Config.UPLOAD_FOLDER, 'id_proofs'),
+        os.path.join(Config.UPLOAD_FOLDER, 'event_banners'),
+        os.path.join(Config.UPLOAD_FOLDER, 'user_photos'),
+        Config.FACE_DATA_PATH,
+        Config.MODEL_PATH
+    ]
+    
+    for directory in required_dirs:
+        os.makedirs(directory, exist_ok=True)
+        print(f"✅ Directory ensured: {directory}")
     
     # Initialize extensions
     db.init_app(app)
@@ -56,6 +68,13 @@ def create_app():
     app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(admin_bp, url_prefix='/admin')
     app.register_blueprint(voter_bp, url_prefix='/voter')
+    
+    # User loader for Flask-Login
+    from app.models.user import User
+    
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
     
     # Main dashboard route
     @app.route('/')

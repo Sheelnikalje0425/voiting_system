@@ -64,7 +64,7 @@
                                 <span class="badge bg-secondary">{{ event.event_code }}</span>
                                 <div>
                                     {% if event.phase == 'voting' %}
-                                    <a href="{{ url_for('voter.vote', event_code=event.event_code) }}" 
+                                    <a href="{{ url_for('voter.verify_face_for_voting', event_code=event.event_code) }}" 
                                        class="btn btn-sm btn-success">Vote Now</a>
                                     {% elif event.phase == 'results' %}
                                     <a href="{{ url_for('voter.view_results', event_code=event.event_code) }}" 

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Face Registration - Smart Election System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0"><i class="fas fa-camera"></i> Face Registration</h4>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <h5>Complete Your Registration</h5>
+                    <p class="text-muted">Please register your face for secure voting authentication</p>
+                    <p><strong>Voter:</strong> {{ voter_info.name }} ({{ voter_info.email }})</p>
+                </div>
+
+                <div class="text-center">
+                    <div id="camera-container" class="mb-4">
+                        <video id="video" width="640" height="480" autoplay class="rounded border"></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                    </div>
+                    
+                    <div id="capture-status" class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Please look at the camera and click "Capture Face"
+                    </div>
+                    
+                    <div class="capture-controls">
+                        <button id="capture-btn" class="btn btn-primary btn-lg">
+                            <i class="fas fa-camera"></i> Capture Face
+                        </button>
+                        <button id="retry-btn" class="btn btn-warning btn-lg" style="display: none;">
+                            <i class="fas fa-redo"></i> Retry Capture
+                        </button>
+                        <button id="submit-btn" class="btn btn-success btn-lg" style="display: none;">
+                            <i class="fas fa-check"></i> Complete Registration
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div class="alert alert-secondary mt-4">
+                    <h6><i class="fas fa-lightbulb"></i> Capture Instructions:</h6>
+                    <ul class="mb-0">
+                        <li>Ensure good lighting on your face</li>
+                        <li>Look directly at the camera</li>
+                        <li>Keep a neutral expression</li>
+                        <li>Remove sunglasses or hats</li>
+                    </ul>
+                </div>
+
+                <!-- Hidden form for submission -->
+                <form id="registration-form" method="POST" enctype="multipart/form-data" style="display: none;">
+                    <input type="file" name="face_data" id="face-data-input">
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture-btn');
+    const retryBtn = document.getElementById('retry-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    const statusDiv = document.getElementById('capture-status');
+    const registrationForm = document.getElementById('registration-form');
+    const faceDataInput = document.getElementById('face-data-input');
+    
+    let stream = null;
+    let capturedImage = null;
+
+    // Start camera
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { width: 640, height: 480 } 
+            });
+            video.srcObject = stream;
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Cannot access camera. Please check permissions.';
+            statusDiv.className = 'alert alert-danger';
+        }
+    }
+
+    // Capture face image
+    function captureFace() {
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Convert to blob and store
+        canvas.toBlob((blob) => {
+            capturedImage = blob;
+            
+            // Show preview
+            const previewUrl = URL.createObjectURL(blob);
+            video.srcObject = null;
+            video.src = previewUrl;
+            
+            // Update UI
+            captureBtn.style.display = 'none';
+            retryBtn.style.display = 'inline-block';
+            submitBtn.style.display = 'inline-block';
+            statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Face captured successfully!';
+            statusDiv.className = 'alert alert-success';
+        }, 'image/jpeg');
+    }
+
+    // Retry capture
+    function retryCapture() {
+        video.src = '';
+        video.srcObject = stream;
+        capturedImage = null;
+        
+        captureBtn.style.display = 'inline-block';
+        retryBtn.style.display = 'none';
+        submitBtn.style.display = 'none';
+        statusDiv.innerHTML = '<i class="fas fa-info-circle"></i> Please look at the camera and click "Capture Face"';
+        statusDiv.className = 'alert alert-info';
+    }
+
+    // Submit registration
+    function submitRegistration() {
+        if (!capturedImage) return;
+        
+        // Create file from blob
+        const file = new File([capturedImage], 'face_capture.jpg', { type: 'image/jpeg' });
+        
+        // Create data transfer and set file
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        faceDataInput.files = dataTransfer.files;
+        
+        // Submit form
+        registrationForm.submit();
+    }
+
+    // Event listeners
+    captureBtn.addEventListener('click', captureFace);
+    retryBtn.addEventListener('click', retryCapture);
+    submitBtn.addEventListener('click', submitRegistration);
+
+    // Initialize camera
+    startCamera();
+});
+</script>
+
+<style>
+#camera-container {
+    position: relative;
+    display: inline-block;
+}
+
+#video {
+    border: 3px solid #dee2e6;
+    background: #f8f9fa;
+}
+
+.capture-controls {
+    margin: 20px 0;
+}
+
+.capture-controls .btn {
+    margin: 0 10px;
+}
+</style>
+{% endblock %}
